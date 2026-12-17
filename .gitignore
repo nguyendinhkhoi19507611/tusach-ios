@@ -1,0 +1,26 @@
+# Project Xcode được sinh từ project.yml bằng XcodeGen
+*.xcodeproj/
+*.xcworkspace/
+
+# Kết quả build
+build/
+DerivedData/
+*.ipa
+*.xcarchive
+*.dSYM.zip
+*.log
+
+# Bí mật: KHÔNG BAO GIỜ commit
+*.p8
+*.p12
+*.cer
+*.mobileprovision
+*.provisionprofile
+.env
+
+# Hệ điều hành / công cụ
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+__pycache__/

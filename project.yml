@@ -1,0 +1,50 @@
+# Cấu hình dự án cho XcodeGen (https://github.com/yonaskolb/XcodeGen).
+# File Ebook.xcodeproj được sinh tự động từ file này (trên GitHub Actions hoặc máy Mac),
+# nên KHÔNG cần commit thư mục .xcodeproj.
+#
+# ==> TRƯỚC KHI ĐƯA LÊN APP STORE: sửa PRODUCT_BUNDLE_IDENTIFIER bên dưới
+#     thành Bundle ID bạn đã đăng ký trên developer.apple.com (vd: com.tencuaban.tusach).
+
+name: Ebook
+
+options:
+  bundleIdPrefix: com.truongle
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: vi
+  createIntermediateGroups: true
+
+packages:
+  ZIPFoundation:
+    url: https://github.com/weichsel/ZIPFoundation.git
+    from: 0.9.19
+
+settings:
+  base:
+    MARKETING_VERSION: 1.0.0        # Phiên bản hiển thị trên App Store. Tăng mỗi lần phát hành.
+    CURRENT_PROJECT_VERSION: 1      # Số build. Workflow GitHub tự tăng theo số lần chạy.
+    PAGES_BASE_URL: ""              # Workflow tự điền URL GitHub Pages của repo.
+
+targets:
+  Ebook:
+    type: application
+    platform: iOS
+    sources:
+      - path: Ebook
+        excludes:
+          - Info.plist
+    dependencies:
+      - package: ZIPFoundation
+    scheme: {}
+    settings:
+      base:
+        PRODUCT_NAME: Ebook
+        PRODUCT_BUNDLE_IDENTIFIER: com.truongle.tusach
+        INFOPLIST_FILE: Ebook/Info.plist
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO

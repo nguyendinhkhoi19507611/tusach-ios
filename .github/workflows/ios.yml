@@ -1,0 +1,170 @@
+name: iOS
+
+# - Mỗi lần push / pull request: build kiểm tra (không ký, không tải lên).
+# - CHỈ khi bạn tự bấm Actions → iOS → Run workflow: build bản phát hành, ký bằng chứng chỉ
+#   do Apple quản lý (cloud signing) và tải lên App Store Connect / TestFlight.
+#   Không có gì tự động phát hành: phát TestFlight công khai, gửi duyệt và phát hành
+#   lên App Store đều do bạn tự bấm trong App Store Connect.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Tải bản build lên App Store Connect (TestFlight)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PROJECT: Ebook.xcodeproj
+  SCHEME: Ebook
+
+jobs:
+  build:
+    name: Build kiểm tra
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Chọn Xcode mới nhất
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Cài XcodeGen
+        run: brew install xcodegen
+
+      - name: Sinh project Xcode
+        run: xcodegen generate
+
+      - name: Build (không ký)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO | tee build.log
+
+  release:
+    name: Build phát hành & tải lên App Store Connect
+    needs: build
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      UPLOAD: ${{ inputs.upload }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Kiểm tra cấu hình
+        run: |
+          missing=0
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY TEAM_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Thiếu secret cho $name (xem README, mục 'Thêm Secrets')."
+              missing=1
+            fi
+          done
+          if grep -q "PRODUCT_BUNDLE_IDENTIFIER: com.example" project.yml; then
+            echo "::error::Hãy đổi PRODUCT_BUNDLE_IDENTIFIER trong project.yml thành Bundle ID của bạn."
+            missing=1
+          fi
+          exit $missing
+
+      - name: Chọn Xcode mới nhất
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Cài XcodeGen
+        run: brew install xcodegen
+
+      - name: Sinh project Xcode
+        run: xcodegen generate
+
+      - name: Chuẩn bị khóa API App Store Connect
+        run: |
+          umask 077
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$RUNNER_TEMP/AuthKey.p8"
+
+      - name: Tính số build và URL trang chính sách
+        run: |
+          echo "BUILD_NUMBER=$(( GITHUB_RUN_NUMBER * 10 + GITHUB_RUN_ATTEMPT ))" >> "$GITHUB_ENV"
+          if [ -n "${{ vars.PAGES_BASE_URL }}" ]; then
+            echo "PAGES_BASE_URL=${{ vars.PAGES_BASE_URL }}" >> "$GITHUB_ENV"
+          else
+            owner=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+            repo="${GITHUB_REPOSITORY#*/}"
+            echo "PAGES_BASE_URL=https://${owner}.github.io/${repo}" >> "$GITHUB_ENV"
+          fi
+
+      - name: Archive
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Ebook.xcarchive" \
+            -skipPackagePluginValidation \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            PAGES_BASE_URL="$PAGES_BASE_URL" \
+            CODE_SIGNING_ALLOWED=NO | tee archive.log
+
+      - name: Ký và xuất bản build
+        run: |
+          set -o pipefail
+          if [ "$UPLOAD" = "true" ]; then DESTINATION=upload; else DESTINATION=export; fi
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>${DESTINATION}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>${TEAM_ID}</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Ebook.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tee export.log
+          echo "Xong. Build số $BUILD_NUMBER (destination: $DESTINATION)."
+
+      - name: Lưu file IPA (khi không tải lên)
+        if: env.UPLOAD != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ebook-ipa
+          path: ${{ runner.temp }}/export/*.ipa
+          if-no-files-found: warn
+
+      - name: Xóa khóa API
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"

@@ -1,0 +1,36 @@
+HƯỚNG DẪN SỬ DỤNG TỦ SÁCH
+
+Chào mừng bạn đến với Tủ Sách — ứng dụng đọc sách điện tử gọn nhẹ, riêng tư và không quảng cáo.
+
+1. THÊM SÁCH
+
+Chạm vào nút dấu cộng (+) ở góc trên bên phải màn hình Tủ sách, sau đó chọn tệp từ ứng dụng Tệp (iPhone, iCloud Drive, Google Drive, OneDrive...). Bạn có thể chọn nhiều tệp cùng lúc.
+
+Tủ Sách hỗ trợ ba định dạng: EPUB (sách điện tử phổ biến nhất), PDF và TXT (văn bản thuần, kể cả tệp tiếng Việt mã Windows-1258).
+
+Bạn cũng có thể mở một tệp sách từ Mail, Safari hoặc ứng dụng Tệp, chạm vào nút Chia sẻ rồi chọn "Tủ Sách".
+
+2. ĐỌC SÁCH
+
+Chạm vào bìa sách để bắt đầu đọc. Ứng dụng tự ghi nhớ vị trí bạn đang đọc, lần sau mở lại sẽ tiếp tục đúng chỗ đó.
+
+Với sách EPUB và TXT, dùng hai nút mũi tên ở thanh dưới để chuyển sang phần trước hoặc phần sau. Chạm vào số phần ở giữa để nhảy nhanh đến phần bất kỳ.
+
+3. TÙY CHỈNH HIỂN THỊ
+
+Chạm vào biểu tượng chữ "Aa" ở góc trên bên phải khi đang đọc để:
+- Tăng hoặc giảm cỡ chữ.
+- Đổi nền: Sáng, Giấy (màu ngà dịu mắt) hoặc Tối (đọc ban đêm).
+- Chọn phông chữ có chân hoặc không chân.
+
+4. XÓA SÁCH
+
+Nhấn giữ vào bìa sách và chọn "Xóa khỏi tủ sách". Muốn xóa toàn bộ, vào Cài đặt (biểu tượng bánh răng) và chọn "Xóa toàn bộ tủ sách".
+
+5. BẢO MẬT VÀ QUYỀN RIÊNG TƯ
+
+Vào Cài đặt và bật "Khóa bằng Face ID" để chỉ bạn mới mở được tủ sách. Khi chuyển sang ứng dụng khác, nội dung sách sẽ được che lại trong màn hình đa nhiệm.
+
+Tủ Sách không thu thập bất kỳ dữ liệu nào của bạn: không tài khoản, không quảng cáo, không theo dõi. Sách chỉ được lưu và mã hóa trên thiết bị của bạn. Khi hiển thị sách, ứng dụng chặn mọi kết nối Internet từ nội dung sách để bảo vệ bạn.
+
+Chúc bạn có những giờ đọc sách thật thú vị!

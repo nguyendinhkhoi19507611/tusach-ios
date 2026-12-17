@@ -1,0 +1,15 @@
+:root { color-scheme: light dark; }
+body {
+  margin: 0;
+  font: 17px/1.6 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: Canvas;
+  color: CanvasText;
+}
+main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { font-size: 1.8em; line-height: 1.25; }
+h2 { margin-top: 1.6em; font-size: 1.25em; }
+h3 { margin-bottom: 0.2em; font-size: 1.05em; }
+.muted { opacity: 0.65; }
+a { color: #0a63c9; }
+@media (prefers-color-scheme: dark) { a { color: #6cb4ff; } }
+hr { margin: 48px 0; border: none; border-top: 1px solid rgba(127, 127, 127, 0.3); }
