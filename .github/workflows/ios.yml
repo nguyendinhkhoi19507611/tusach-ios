@@ -102,7 +102,23 @@ jobs:
       - name: Chuẩn bị khóa API App Store Connect
         run: |
           umask 077
-          printf '%s\n' "$ASC_PRIVATE_KEY" > "$RUNNER_TEMP/AuthKey.p8"
+          # Chuẩn hóa nội dung khóa: bỏ \r, khoảng trắng thừa, xuống dòng bị mất khi dán.
+          key="$(printf '%s' "$ASC_PRIVATE_KEY" | tr -d '\r')"
+          case "$key" in
+            *"BEGIN PRIVATE KEY"*"END PRIVATE KEY"*) ;;
+            *) echo "::error::Secret ASC_PRIVATE_KEY phải là toàn bộ nội dung file AuthKey_XXXX.p8 (gồm dòng BEGIN PRIVATE KEY và END PRIVATE KEY)."; exit 1 ;;
+          esac
+          body="$(printf '%s' "$key" | sed -e 's/-----BEGIN PRIVATE KEY-----//' -e 's/-----END PRIVATE KEY-----//' | tr -d ' \t\n')"
+          {
+            echo "-----BEGIN PRIVATE KEY-----"
+            printf '%s\n' "$body" | fold -w 64
+            echo "-----END PRIVATE KEY-----"
+          } > "$RUNNER_TEMP/AuthKey.p8"
+          if ! openssl pkey -in "$RUNNER_TEMP/AuthKey.p8" -noout 2>/dev/null; then
+            echo "::error::Secret ASC_PRIVATE_KEY không phải khóa hợp lệ. Hãy dán lại toàn bộ nội dung file AuthKey_XXXX.p8."
+            exit 1
+          fi
+          echo "Khóa API hợp lệ."
 
       - name: Tính số build và URL trang chính sách
         run: |
