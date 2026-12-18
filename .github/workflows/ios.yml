@@ -103,11 +103,8 @@ jobs:
         run: |
           umask 077
           # Chuẩn hóa nội dung khóa: bỏ \r, khoảng trắng thừa, xuống dòng bị mất khi dán.
+          # Chấp nhận cả trường hợp chỉ dán phần mã (thiếu dòng BEGIN/END): tự thêm lại.
           key="$(printf '%s' "$ASC_PRIVATE_KEY" | tr -d '\r')"
-          case "$key" in
-            *"BEGIN PRIVATE KEY"*"END PRIVATE KEY"*) ;;
-            *) echo "::error::Secret ASC_PRIVATE_KEY phải là toàn bộ nội dung file AuthKey_XXXX.p8 (gồm dòng BEGIN PRIVATE KEY và END PRIVATE KEY)."; exit 1 ;;
-          esac
           body="$(printf '%s' "$key" | sed -e 's/-----BEGIN PRIVATE KEY-----//' -e 's/-----END PRIVATE KEY-----//' | tr -d ' \t\n')"
           {
             echo "-----BEGIN PRIVATE KEY-----"

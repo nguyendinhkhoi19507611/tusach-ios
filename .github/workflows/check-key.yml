@@ -21,6 +21,7 @@ jobs:
     steps:
       - name: Thống kê secret (không in nội dung)
         run: |
+          set +e
           yn() { if [ "$1" = 0 ]; then echo "có"; else echo "KHÔNG"; fi; }
           echo "ASC_KEY_ID: ${#ASC_KEY_ID} ký tự (đúng là 10)"
           echo "ASC_ISSUER_ID: ${#ASC_ISSUER_ID} ký tự (đúng là 36)"
