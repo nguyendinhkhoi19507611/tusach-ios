@@ -1,0 +1,44 @@
+name: Kiểm tra khóa API
+
+# Chạy tay để kiểm tra secret ASC_PRIVATE_KEY mà không cần máy Mac.
+# Chỉ in thống kê (độ dài, số dòng, có dòng BEGIN/END không), KHÔNG in nội dung khóa.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - name: Thống kê secret (không in nội dung)
+        run: |
+          yn() { if [ "$1" = 0 ]; then echo "có"; else echo "KHÔNG"; fi; }
+          echo "ASC_KEY_ID: ${#ASC_KEY_ID} ký tự (đúng là 10)"
+          echo "ASC_ISSUER_ID: ${#ASC_ISSUER_ID} ký tự (đúng là 36)"
+          echo "APPLE_TEAM_ID: ${#TEAM_ID} ký tự (đúng là 10)"
+          echo "ASC_PRIVATE_KEY: ${#ASC_PRIVATE_KEY} ký tự (file gốc khoảng 257)"
+          echo "  Số dòng: $(printf '%s' "$ASC_PRIVATE_KEY" | wc -l | tr -d ' ') (file gốc 4–5)"
+          printf '%s' "$ASC_PRIVATE_KEY" | grep -q -- '-----BEGIN PRIVATE KEY-----'; echo "  Có dòng BEGIN PRIVATE KEY: $(yn $?)"
+          printf '%s' "$ASC_PRIVATE_KEY" | grep -q -- '-----END PRIVATE KEY-----'; echo "  Có dòng END PRIVATE KEY: $(yn $?)"
+          printf '%s' "$ASC_PRIVATE_KEY" | grep -q 'BEGIN'; echo "  Có chữ BEGIN: $(yn $?)"
+          printf '%s' "$ASC_PRIVATE_KEY" | grep -q 'AuthKey\|Get-Content\|Downloads'; echo "  Trông giống đường dẫn/lệnh thay vì khóa: $(yn $?)"
+          printf '%s' "$ASC_PRIVATE_KEY" | tr -d '\r' > key.txt
+          body="$(sed -e 's/-----BEGIN PRIVATE KEY-----//' -e 's/-----END PRIVATE KEY-----//' key.txt | tr -d ' \t\n')"
+          { echo "-----BEGIN PRIVATE KEY-----"; printf '%s\n' "$body" | fold -w 64; echo "-----END PRIVATE KEY-----"; } > AuthKey.p8
+          if openssl pkey -in AuthKey.p8 -noout 2>/dev/null; then
+            echo "KẾT LUẬN: khóa hợp lệ."
+          else
+            echo "::error::KẾT LUẬN: ASC_PRIVATE_KEY không phải khóa hợp lệ."
+            rm -f key.txt AuthKey.p8
+            exit 1
+          fi
+          rm -f key.txt AuthKey.p8
